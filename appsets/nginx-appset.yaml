@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: nginx
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            cluster: dev-eks
+            path: apps/nginx/overlays/dev
+          - env: stage
+            cluster: stage-eks
+            path: apps/nginx/overlays/stage
+          - env: prod
+            cluster: prod-eks
+            path: apps/nginx/overlays/prod
+
+  template:
+    metadata:
+      name: nginx-{{env}}
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/<ORG>/<REPO>.git
+        targetRevision: main
+        path: "{{path}}"
+      destination:
+        name: "{{cluster}}"
+        namespace: apps
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
